@@ -1,0 +1,111 @@
+HTML
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly Sales Report</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#f2f5f9;margin:0;padding:15px;color:#222}
+h2{text-align:center;color:#126b45}
+.card{background:white;padding:15px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #ddd}
+input,button{width:100%;padding:13px;margin:6px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
+button{background:#087b50;color:white;border:0;font-weight:bold}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.box{background:#e1f5e9;padding:13px;border-radius:9px;text-align:center}
+.box b{display:block;font-size:20px;margin-top:5px}
+.item{border-bottom:1px solid #ddd;padding:12px 0}
+.delete{background:#c62828;padding:8px}
+small{color:#555}
+</style>
+</head>
+<body>
+<h2>📊 Monthly Sales Report</h2>
+
+<div class="summary">
+<div class="box">মোট সেলস<b id="sales">৳0</b></div>
+<div class="box">মোট কালেকশন<b id="collection">৳0</b></div>
+<div class="box">মোট বাকি<b id="due">৳0</b></div>
+<div class="box">মোট দোকান<b id="shops">0</b></div>
+</div>
+
+<div class="card">
+<h3>নতুন সেলস এন্ট্রি</h3>
+<input id="date" type="date">
+<input id="shop" placeholder="দোকানের নাম">
+<input id="amount" type="number" placeholder="আজকের সেলস টাকা">
+<input id="paid" type="number" placeholder="আজকের কালেকশন টাকা">
+<button onclick="add()">এন্ট্রি জমা দিন</button>
+</div>
+
+<div class="card">
+<h3>দোকানভিত্তিক হিসাব</h3>
+<div id="shoplist"></div>
+</div>
+
+<div class="card">
+<h3>সকল এন্ট্রি</h3>
+<div id="records"></div>
+</div>
+
+<script>
+let data=JSON.parse(localStorage.getItem("salesData")||"[]");
+document.getElementById("date").value=new Date().toISOString().slice(0,10);
+
+function save(){
+localStorage.setItem("salesData",JSON.stringify(data));
+show();
+}
+function add(){
+let shop=document.getElementById("shop").value.trim();
+let amount=Number(document.getElementById("amount").value);
+let paid=Number(document.getElementById("paid").value);
+let date=document.getElementById("date").value;
+if(!shop||!date||amount<0||paid<0||(!amount&&!paid)){
+alert("দোকানের নাম ও টাকার হিসাব দিন");
+return;
+}
+data.unshift({shop,amount,paid,date});
+save();
+document.getElementById("shop").value="";
+document.getElementById("amount").value="";
+document.getElementById("paid").value="";
+alert("হিসাব জমা হয়েছে");
+}
+function del(i){
+if(confirm("এই হিসাবটি মুছে ফেলবেন?")){
+data.splice(i,1);save();
+}
+}
+function show(){
+let sales=0,collection=0,shops={};
+data.forEach(x=>{
+sales+=x.amount;
+collection+=x.paid;
+if(!shops[x.shop])shops[x.shop]={sales:0,paid:0};
+shops[x.shop].sales+=x.amount;
+shops[x.shop].paid+=x.paid;
+});
+document.getElementById("sales").innerText="৳"+sales;
+document.getElementById("collection").innerText="৳"+collection;
+document.getElementById("due").innerText="৳"+(sales-collection);
+document.getElementById("shops").innerText=Object.keys(shops).length;
+document.getElementById("shoplist").innerHTML=Object.entries(shops).map(([n,v])=>
+`<div class="item"><b>${escapeHTML(n)}</b><br>
+সেলস: ৳${v.sales}<br>কালেকশন: ৳${v.paid}<br>
+বাকি: ৳${v.sales-v.paid}</div>`).join("")||"কোনো হিসাব নেই";
+document.getElementById("records").innerHTML=data.map((x,i)=>
+`<div class="item"><b>${escapeHTML(x.shop)}</b><br>
+<small>${x.date}</small><br>
+সেলস: ৳${x.amount} | কালেকশন: ৳${x.paid}<br>
+<button class="delete" onclick="del(${i})">মুছুন</button></div>`).join("")||"কোনো এন্ট্রি নেই";
+}
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+show();
+</script>
+</body>
+</html>
